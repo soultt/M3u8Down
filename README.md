@@ -168,6 +168,14 @@ A：旧版本可能误读了 asar 内不可执行的 FFmpeg 路径。当前版�
 **Q：支持哪些加密？**
 A：支持常见的 HLS AES-128（METHOD=AES-128，含 IV 与按序号生成 IV）。SAMPLE-AES 等 DRM 方案不支持。
 
+## 赞助
+
+如果这个项目对你有帮助，欢迎请作者喝杯咖啡 ☕ 你的支持是持续维护的动力。
+
+| 微信赞赏码 | 支付宝 |
+| :---: | :---: |
+| <img src="http://qiniu.yhbsoul.com/oneblog/qrcode/20200623133519785.jpg" width="220" alt="微信赞赏码" /> | <img src="http://qiniu.yhbsoul.com/oneblog/qrcode/20200623133521901.jpg" width="220" alt="支付宝收款码" /> |
+
 ## 许可证
 
 本项目依据仓库中的 [LICENSE](./LICENSE) 发布。所内嵌的 FFmpeg 来自 `ffmpeg-static`（GPL 构建），其许可证随安装目录一并提供。
