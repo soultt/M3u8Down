@@ -172,9 +172,7 @@ A：支持常见的 HLS AES-128（METHOD=AES-128，含 IV 与按序号生成 IV�
 
 如果这个项目对你有帮助，欢迎请作者喝杯咖啡 ☕ 你的支持是持续维护的动力。
 
-| 微信赞赏码 | 支付宝 |
-| :---: | :---: |
-| <img src="http://qiniu.yhbsoul.com/oneblog/qrcode/20200623133519785.jpg" width="220" alt="微信赞赏码" /> | <img src="http://qiniu.yhbsoul.com/oneblog/qrcode/20200623133521901.jpg" width="220" alt="支付宝收款码" /> |
+[在爱发电赞助](https://afdian.com/a/yhbsoul)
 
 ## 许可证
 
