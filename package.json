@@ -1,6 +1,6 @@
 {
   "name": "m3u8-down",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "M3U8 视频多线程下载与 MP4 合并工具",
   "main": "main.js",
   "author": "M3u8Down",
@@ -38,8 +38,18 @@
     "win": {
       "icon": "build/icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -59,11 +69,11 @@
       "output": "dist"
     }
   },
-  "dependencies": {
-    "ffmpeg-static": "^5.2.0"
-  },
   "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron": "31.0.0",
+    "electron-builder": "24.13.3"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0"
   }
 }

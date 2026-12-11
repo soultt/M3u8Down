@@ -85,6 +85,10 @@
         <input id="in-url" type="text" placeholder="https://example.com/index.m3u8" />
       </label>
       <label class="field">
+        <span class="field-label">自定义请求头</span>
+        <textarea id="in-headers" placeholder="例如: Referer: https://example.com\nCookie: session=abc123" style="min-height: 48px; resize: vertical;"></textarea>
+      </label>
+      <label class="field">
         <span class="field-label">保存名称</span>
         <input id="in-name" type="text" placeholder="留空则自动命名" />
       </label>
@@ -93,13 +97,6 @@
           <span class="field-label">下载线程数</span>
           <input id="in-conc" type="number" min="1" max="32" value="8" />
         </label>
-      </div>
-      <div class="field">
-        <span class="field-label">保存目录（分片临时文件）</span>
-        <div class="dir-row">
-          <input id="in-savedir" type="text" placeholder="默认：应用数据目录\downloads" />
-          <button id="btn-choose-savedir" type="button" class="btn">选择目录</button>
-        </div>
       </div>
 
       <label class="check-field">
@@ -148,7 +145,7 @@
       </div>
       <label class="confirm-check">
         <input id="confirm-delete-files" type="checkbox" />
-        <span>同时删除已下载的分片与视频文件</span>
+        <span>同时删除已下载的分片</span>
       </label>
       <div id="confirm-tip" class="confirm-tip">不勾选则仅从列表移除，文件会保留在磁盘中。</div>
     </div>

@@ -39,6 +39,7 @@ const statusText = {
 const modal = $('#modal-mask');
 const modalError = $('#modal-error');
 const autoBox = $('#auto-merge-box');
+const headersTextarea = $('#in-headers');
 
 $('#in-automerge').addEventListener('change', (e) => {
   autoBox.classList.toggle('hidden', !e.target.checked);
@@ -47,9 +48,8 @@ $('#in-automerge').addEventListener('change', (e) => {
 function openModal() {
   modalError.classList.add('hidden');
   modalError.textContent = '';
-  // 每次打开恢复上次设置（URL/名称仍清空）
+  // 每次打开恢复上次设置（URL/名称仍清空，headers 不持久化）
   window.api.settings.get().then((s) => {
-    if (s.saveDir) $('#in-savedir').value = s.saveDir;
     if (s.outputDir) $('#in-outdir').value = s.outputDir;
     if (s.concurrency) $('#in-conc').value = s.concurrency;
     $('#in-automerge').checked = s.autoMerge !== false;
@@ -58,17 +58,16 @@ function openModal() {
   modal.classList.remove('hidden');
   setTimeout(() => $('#in-url').focus(), 50);
 }
-function closeModal() { modal.classList.add('hidden'); }
+function closeModal() {
+  $('#in-headers').value = ''; // headers 不持久化，关闭时清空
+  modal.classList.add('hidden');
+}
 
 $('#btn-add-open').addEventListener('click', openModal);
 $('#modal-x').addEventListener('click', closeModal);
 $('#modal-cancel').addEventListener('click', closeModal);
 modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeModal(); });
 
-$('#btn-choose-savedir').addEventListener('click', async () => {
-  const dir = await window.api.dialog.chooseDir($('#in-savedir').value || null);
-  if (dir) $('#in-savedir').value = dir;
-});
 $('#btn-choose-outdir').addEventListener('click', async () => {
   const dir = await window.api.dialog.chooseDir($('#in-outdir').value || null);
   if (dir) $('#in-outdir').value = dir;
@@ -78,10 +77,11 @@ $('#modal-ok').addEventListener('click', async () => {
   const url = $('#in-url').value.trim();
   const name = $('#in-name').value.trim();
   const concurrency = parseInt($('#in-conc').value, 10) || 8;
-  const saveDir = $('#in-savedir').value.trim();
   const autoMerge = $('#in-automerge').checked;
   const outputDir = $('#in-outdir').value.trim();
   const outputName = $('#in-outname').value.trim();
+  const headersStr = $('#in-headers').value.trim();
+  const headers = parseHeaders(headersStr);
 
   modalError.classList.add('hidden');
   if (!url) return showModalErr('请输入 M3U8 地址');
@@ -91,9 +91,12 @@ $('#modal-ok').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = '提交中…';
   try {
-    // 持久化用户设置（目录、线程、自动合并偏好）
+    // 获取保存目录设置
+    const settings = await window.api.settings.get();
+    const saveDir = settings.saveDir || '';
+    // 持久化用户设置（目录、线程、自动合并偏好），headers 不持久化
     window.api.settings.set({ saveDir, outputDir, concurrency, autoMerge });
-    await window.api.download.add({ url, name, concurrency, saveDir, autoMerge, outputDir, outputName });
+    await window.api.download.add({ url, name, concurrency, saveDir, autoMerge, outputDir, outputName, headers });
     closeModal();
     $('#in-url').value = ''; $('#in-name').value = ''; $('#in-outname').value = '';
   } catch (err) {
@@ -106,6 +109,18 @@ $('#modal-ok').addEventListener('click', async () => {
 function showModalErr(msg) {
   modalError.textContent = msg;
   modalError.classList.remove('hidden');
+}
+function parseHeaders(str) {
+  const headers = {};
+  str.split('\n').forEach((line) => {
+    const colonIdx = line.indexOf(':');
+    if (colonIdx > 0) {
+      const key = line.slice(0, colonIdx).trim();
+      const value = line.slice(colonIdx + 1).trim();
+      if (key) headers[key] = value;
+    }
+  });
+  return headers;
 }
 $('#in-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#modal-ok').click(); });
 

@@ -54,15 +54,17 @@ function createSignal() {
   };
 }
 
-function fetchUrl(url, redirects = 0, signal) {
+function fetchUrl(url, redirects = 0, signal, customHeaders) {
   return new Promise((resolve, reject) => {
     if (signal && signal.aborted) return reject(new Error('已取消'));
     const lib = url.startsWith('https') ? https : http;
+    const defaultHeaders = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) M3u8Down/1.0',
+      'Accept': '*/*'
+    };
+    const mergedHeaders = { ...defaultHeaders, ...customHeaders };
     const req = lib.get(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) M3u8Down/1.0',
-        'Accept': '*/*'
-      },
+      headers: mergedHeaders,
       timeout: SEG_TIMEOUT
     }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
@@ -83,15 +85,15 @@ function fetchUrl(url, redirects = 0, signal) {
   });
 }
 
-async function fetchText(url, signal) {
-  const res = await fetchUrl(url, 0, signal);
+async function fetchText(url, signal, customHeaders) {
+  const res = await fetchUrl(url, 0, signal, customHeaders);
   const chunks = [];
   for await (const c of res) chunks.push(c);
   return Buffer.concat(chunks).toString('utf8');
 }
 
-async function fetchToFile(url, filePath, expectedSize = null, signal) {
-  const res = await fetchUrl(url, 0, signal);
+async function fetchToFile(url, filePath, expectedSize = null, signal, customHeaders) {
+  const res = await fetchUrl(url, 0, signal, customHeaders);
   await new Promise((resolve, reject) => {
     const tmp = filePath + '.part';
     const ws = fs.createWriteStream(tmp);
@@ -309,8 +311,8 @@ class DownloadManager extends EventEmitter {
     return task;
   }
 
-  async _resolvePlaylist(url, depth = 0, signal) {
-    const text = await fetchText(url, signal);
+  async _resolvePlaylist(url, depth = 0, signal, headers) {
+    const text = await fetchText(url, signal, headers);
     const parsed = parseM3U(text, url);
     if (parsed.isMaster) {
       if (depth > 3) throw new Error('播放列表嵌套过深');
@@ -323,7 +325,7 @@ class DownloadManager extends EventEmitter {
         if (m && candidates[idx]) candidates[idx].bw = parseInt(m[1], 10);
       });
       candidates.sort((a, b) => b.bw - a.bw);
-      return this._resolvePlaylist(candidates[0].u, depth + 1, signal);
+      return this._resolvePlaylist(candidates[0].u, depth + 1, signal, headers);
     }
     return parsed.segments;
   }
@@ -378,7 +380,7 @@ class DownloadManager extends EventEmitter {
       let lastErr;
       for (let i = 0; i < 3; i++) {
         try {
-          const res = await fetchUrl(k.uri, 0, signal);
+          const res = await fetchUrl(k.uri, 0, signal, task.headers);
           const chunks = [];
           for await (const c of res) chunks.push(c);
           keyBuf = this._normalizeKey(k, Buffer.concat(chunks));
@@ -412,7 +414,7 @@ class DownloadManager extends EventEmitter {
       this.controls.set(task.id, control);
     }
     // 解析
-    const segments = await this._resolvePlaylist(task.url, 0, control.signal);
+    const segments = await this._resolvePlaylist(task.url, 0, control.signal, task.headers);
     if (control.canceled) return;
     if (!segments.length) throw new Error('播放列表中没有分片');
     task.total = segments.length;
@@ -472,7 +474,7 @@ class DownloadManager extends EventEmitter {
         try { fs.unlinkSync(fp); } catch (_) {}
       }
       try {
-        await fetchToFile(seg.url, fp, null, control.signal);
+        await fetchToFile(seg.url, fp, null, control.signal, task.headers);
         if (control.canceled) { try { fs.existsSync(fp) && fs.unlinkSync(fp); } catch (_) {} return; }
         // 解密
         if (seg.key && seg.key.method !== 'NONE') {
