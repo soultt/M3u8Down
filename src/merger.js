@@ -130,6 +130,9 @@ class Merger extends EventEmitter {
   _findFfmpeg() {
     if (this.customFfmpeg && fs.existsSync(this.customFfmpeg)) return this.customFfmpeg;
 
+    // 仅 asar 包内路径不可执行；app.asar.unpacked 是真实文件系统路径，可用
+    const inAsar = (p) => /app\.asar(?!\.unpacked)/i.test(String(p || ''));
+
     // 1) 打包后：extraResources 解包到 resources/bin/ffmpeg.exe（真实文件，可直接 spawn）
     //    必须优先，因为 asar 内的 ffmpeg 虽 existsSync 为 true 但无法被 spawn 执行
     const resourceCandidates = [
@@ -137,13 +140,14 @@ class Merger extends EventEmitter {
       path.join(__dirname, '..', '..', 'bin', 'ffmpeg.exe')
     ];
     for (const c of resourceCandidates) {
-      if (c && fs.existsSync(c) && !c.includes('app.asar')) return c;
+      if (c && fs.existsSync(c) && !inAsar(c)) return c;
     }
 
-    // 2) 开发环境：node_modules 内的 ffmpeg-static
+    // 2) 开发环境：node_modules 内的 @ffmpeg-installer/ffmpeg
     try {
-      const embedded = require('ffmpeg-static');
-      if (embedded && fs.existsSync(embedded) && !String(embedded).includes('app.asar')) {
+      const installer = require('@ffmpeg-installer/ffmpeg');
+      const embedded = installer && installer.path;
+      if (embedded && fs.existsSync(embedded) && !inAsar(embedded)) {
         return embedded;
       }
     } catch (_) {}
@@ -151,14 +155,13 @@ class Merger extends EventEmitter {
     // 3) 其它相对位置兜底
     const fallback = [
       path.join(__dirname, '..', 'bin', 'ffmpeg.exe'),
-      path.join(__dirname, '..', 'node_modules', 'ffmpeg-static', 'ffmpeg.exe')
+      path.join(__dirname, '..', 'node_modules', '@ffmpeg-installer', 'win32-x64', 'ffmpeg.exe')
     ];
     for (const c of fallback) {
-      if (c && fs.existsSync(c) && !c.includes('app.asar')) return c;
+      if (c && fs.existsSync(c) && !inAsar(c)) return c;
     }
 
-    // 4) 若只能拿到 asar 内路径，Electron 会自动解包 via app.asar.unpacked；
-    //    ffmpeg-static 未配置 unpack 时通常不可执行，最终交给 PATH
+    // 4) asar 内的路径不可执行，最终回退到 PATH
     return 'ffmpeg';
   }
 
@@ -210,7 +213,7 @@ class Merger extends EventEmitter {
       let settled = false;
       const done = (v) => { if (!settled) { settled = true; resolve(v); } };
 
-      // 1) 优先 ffprobe（ffmpeg-static 只带 ffmpeg，探测同目录是否有 ffprobe）
+      // 1) 优先 ffprobe（内置只带 ffmpeg，探测同目录是否有 ffprobe）
       const ffprobe = path.join(path.dirname(exe), 'ffprobe' + (process.platform === 'win32' ? '.exe' : ''));
       if (fs.existsSync(ffprobe)) {
         try {
@@ -271,7 +274,7 @@ class Merger extends EventEmitter {
 
   /**
    * 批量探测各分片时长（秒）。
-   * concat demuxer 不会报告总时长，ffmpeg-static 也不带 ffprobe，故按批次调用
+   * concat demuxer 不会报告总时长，内置包也不带 ffprobe，故按批次调用
    * `ffmpeg -i a -i b ...`（只读各文件头，不解码），从 stderr 的
    * `Input #n ... from '<file>'` 与其后的 `Duration:` 解析每片时长；
    * 无法解析的分片返回 null，由调用方用平均值兜底。
@@ -438,7 +441,7 @@ class Merger extends EventEmitter {
     ]);
 
     // —— 总时长（驱动真实编码进度）——
-    // concat demuxer 不报告 Duration，ffmpeg-static 也不带 ffprobe，故批量读取各分片
+    // concat demuxer 不报告 Duration，内置包也不带 ffprobe，故批量读取各分片
     // 头部的 Duration 求和，得到与 -progress 的 out_time 同一时间基下的总时长。
     const segDurs = await this._probeSegDurations(exe, concat.cwd, segAbsList);
     const knownDur = segDurs.filter((d) => d && d > 0);

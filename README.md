@@ -10,7 +10,7 @@
 - **自动合并 MP4**：新增下载时可勾选“下载完成后自动合并”，可自定义 MP4 文件名与输出目录。
 - **手动合并**：在“合并”页选择任意包含 `.ts` 分片的目录或多选文件即可合成 MP4，不依赖下载任务。
 - **视频播放**：内置独立播放窗口，未合并时用 FFmpeg 将已下载分片实时 remux 为临时 MP4 播放，支持全屏、双击切换、刷新到最新下载进度。
-- **内嵌 FFmpeg**：通过 [ffmpeg-static](https://www.npmjs.com/package/ffmpeg-static) 打包 FFmpeg（`extraResources`），目标机器无需安装 FFmpeg、无需配置 PATH。
+- **内嵌 FFmpeg**：通过 [@ffmpeg-installer/ffmpeg](https://www.npmjs.com/package/@ffmpeg-installer/ffmpeg) 打包 FFmpeg（`extraResources`），目标机器无需安装 FFmpeg、无需配置 PATH。
 - **设置持久化**：保存目录、输出目录、线程数、自动合并偏好、自定义 FFmpeg 路径均保存在用户数据目录，重启自动恢复。
 - **自建标题栏**：无边框窗口，自定义最小化 / 最大化 / 关闭；播放窗口与主窗口相互独立，可单独唤回。
 - **任务管理**：暂停、继续、删除（可选择是否同时删除文件）、打开目录、打开已生成的 MP4。
@@ -21,7 +21,7 @@
 | --- | --- |
 | 应用框架 | Electron 31（主进程 + 渲染进程 + Preload 安全桥接） |
 | 界面 | 原生 HTML / CSS / JavaScript（无前端框架） |
-| 视频处理 | FFmpeg（ffmpeg-static，concat demuxer + `-c copy` 无损合并） |
+| 视频处理 | FFmpeg（`@ffmpeg-installer/ffmpeg`，concat demuxer；最终合并重新编码，预览用 `-c copy`） |
 | 网络/加密 | Node.js `https`/`http`、`crypto`（AES-128-CBC） |
 | 打包 | electron-builder（NSIS 安装包 + portable 便携版，x64） |
 
@@ -66,7 +66,7 @@ npm run dev
 npm start
 ```
 
-> 说明：`ffmpeg-static` 在 `npm install` 阶段会下载 FFmpeg 可执行文件。若网络受限，可设置镜像后再安装：
+> 说明：`@ffmpeg-installer/ffmpeg` 在 `npm install` 阶段会下载 FFmpeg 可执行文件。若网络受限，可设置镜像后再安装：
 >
 > ```bash
 > # PowerShell
@@ -176,4 +176,4 @@ A：支持常见的 HLS AES-128（METHOD=AES-128，含 IV 与按序号生成 IV�
 
 ## 许可证
 
-本项目依据仓库中的 [LICENSE](./LICENSE) 发布。所内嵌的 FFmpeg 来自 `ffmpeg-static`（GPL 构建），其许可证随安装目录一并提供。
+本项目依据仓库中的 [LICENSE](./LICENSE) 发布。所内嵌的 FFmpeg 来自 `@ffmpeg-installer/ffmpeg`（GPL 构建），其许可证随安装目录一并提供。
